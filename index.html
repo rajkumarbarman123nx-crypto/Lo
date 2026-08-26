@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Login</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      background: #f5f7fa;
+      font-family: Arial, sans-serif;
+      color: #202124;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 390px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 35px 25px;
+      text-align: center;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    .google-logo {
+      width: 60px;
+      height: 60px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 25px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #6b7280;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+
+    .google-btn {
+      width: 100%;
+      height: 50px;
+      border: 1px solid #dadce0;
+      border-radius: 10px;
+      background: #fff;
+      color: #3c4043;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+
+    .google-btn:hover {
+      background: #f8f9fa;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .google-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .google-btn img {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Logged-in section */
+
+    #profileSection {
+      display: none;
+    }
+
+    .account-icon {
+      width: 70px;
+      height: 70px;
+      margin: 0 auto 18px;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      border-radius: 50%;
+      background: #e8f0fe;
+      color: #1a73e8;
+
+      font-size: 30px;
+      font-weight: 700;
+    }
+
+    .account-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .user-name {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+
+    .user-email {
+      font-size: 14px;
+      color: #5f6368;
+      margin-bottom: 25px;
+      word-break: break-word;
+    }
+
+    .logout-btn {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 10px;
+
+      background: #202124;
+      color: #fff;
+
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .logout-btn:hover {
+      background: #000;
+    }
+
+    .status {
+      min-height: 20px;
+      margin-top: 15px;
+
+      font-size: 13px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .error {
+      color: #d93025;
+    }
+
+    .success {
+      color: #188038;
+    }
+
+    .loading {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <!-- ================================= -->
+    <!-- LOGIN SECTION -->
+    <!-- ================================= -->
+
+    <div id="loginSection">
+
+      <img
+        class="google-logo"
+        src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+        alt="Google"
+      />
+
+      <h1>Sign in</h1>
+
+      <p class="subtitle">
+        Continue with your Google account
+      </p>
+
+      <button
+        id="googleLoginBtn"
+        class="google-btn"
+        type="button"
+      >
+
+        <img
+          src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+          alt="Google"
+        />
+
+        <span>Continue with Google</span>
+
+      </button>
+
+      <div
+        id="loginStatus"
+        class="status"
+      ></div>
+
+    </div>
+
+
+    <!-- ================================= -->
+    <!-- LOGGED-IN SECTION -->
+    <!-- ================================= -->
+
+    <div id="profileSection">
+
+      <div class="account-icon">
+        ✓
+      </div>
+
+      <div class="account-title">
+        Google Account
+      </div>
+
+      <div
+        id="userName"
+        class="user-name"
+      ></div>
+
+      <div
+        id="userEmail"
+        class="user-email"
+      ></div>
+
+      <button
+        id="logoutBtn"
+        class="logout-btn"
+        type="button"
+      >
+        Logout
+      </button>
+
+      <div
+        id="logoutStatus"
+        class="status"
+      ></div>
+
+    </div>
+
+  </div>
+
+
+  <!-- ========================================= -->
+  <!-- FIREBASE -->
+  <!-- ========================================= -->
+
+  <script type="module">
+
+    import {
+      initializeApp
+    } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
+
+
+    import {
+      getAnalytics
+    } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-analytics.js";
+
+
+    import {
+      getAuth,
+      setPersistence,
+      browserLocalPersistence,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js";
+
+
+    // =========================================
+    // FIREBASE CONFIG
+    // =========================================
+
+    const firebaseConfig = {
+
+      apiKey:
+        "AIzaSyDX4L1S3pZtFAoY28HDhCwv8Jp0BMrddb4",
+
+      authDomain:
+        "app-deta-9107e.firebaseapp.com",
+
+      projectId:
+        "app-deta-9107e",
+
+      storageBucket:
+        "app-deta-9107e.firebasestorage.app",
+
+      messagingSenderId:
+        "296341180391",
+
+      appId:
+        "1:296341180391:web:53d645aa7354bda9eb3742",
+
+      measurementId:
+        "G-YWPWVDGKK3"
+    };
+
+
+    // =========================================
+    // INITIALIZE FIREBASE
+    // =========================================
+
+    const app =
+      initializeApp(firebaseConfig);
+
+    getAnalytics(app);
+
+    const auth =
+      getAuth(app);
+
+
+    // =========================================
+    // GOOGLE PROVIDER
+    // =========================================
+
+    const googleProvider =
+      new GoogleAuthProvider();
+
+
+    /*
+     * Always ask which Google account
+     * should be used.
+     *
+     * This is important when multiple
+     * Google accounts are available.
+     */
+
+    googleProvider.setCustomParameters({
+      prompt: "select_account"
+    });
+
+
+    // =========================================
+    // ELEMENTS
+    // =========================================
+
+    const loginSection =
+      document.getElementById(
+        "loginSection"
+      );
+
+    const profileSection =
+      document.getElementById(
+        "profileSection"
+      );
+
+    const googleLoginBtn =
+      document.getElementById(
+        "googleLoginBtn"
+      );
+
+    const logoutBtn =
+      document.getElementById(
+        "logoutBtn"
+      );
+
+    const userName =
+      document.getElementById(
+        "userName"
+      );
+
+    const userEmail =
+      document.getElementById(
+        "userEmail"
+      );
+
+    const loginStatus =
+      document.getElementById(
+        "loginStatus"
+      );
+
+    const logoutStatus =
+      document.getElementById(
+        "logoutStatus"
+      );
+
+
+    // =========================================
+    // AUTH PERSISTENCE
+    // =========================================
+
+    await setPersistence(
+      auth,
+      browserLocalPersistence
+    );
+
+
+    // =========================================
+    // GOOGLE LOGIN
+    // =========================================
+
+    googleLoginBtn.addEventListener(
+      "click",
+      async () => {
+
+        loginStatus.textContent = "";
+
+        loginStatus.className =
+          "status";
+
+        googleLoginBtn.disabled = true;
+
+        googleLoginBtn.classList.add(
+          "loading"
+        );
+
+
+        try {
+
+          await signInWithPopup(
+            auth,
+            googleProvider
+          );
+
+
+        } catch (error) {
+
+          console.error(
+            "Google Login Error:",
+            error
+          );
+
+
+          loginStatus.textContent =
+            getErrorMessage(error);
+
+          loginStatus.classList.add(
+            "error"
+          );
+
+
+        } finally {
+
+          googleLoginBtn.disabled =
+            false;
+
+          googleLoginBtn.classList.remove(
+            "loading"
+          );
+
+        }
+
+      }
+    );
+
+
+    // =========================================
+    // AUTH STATE
+    // =========================================
+
+    onAuthStateChanged(
+      auth,
+      (user) => {
+
+        if (user) {
+
+          /*
+           * User is authenticated.
+           */
+
+          loginSection.style.display =
+            "none";
+
+          profileSection.style.display =
+            "block";
+
+
+          /*
+           * Google account name.
+           */
+
+          userName.textContent =
+            user.displayName ||
+            "Google User";
+
+
+          /*
+           * Google email address.
+           */
+
+          userEmail.textContent =
+            user.email ||
+            "Email not available";
+
+
+          loginStatus.textContent = "";
+
+
+        } else {
+
+          /*
+           * User is logged out.
+           */
+
+          loginSection.style.display =
+            "block";
+
+          profileSection.style.display =
+            "none";
+
+          userName.textContent = "";
+
+          userEmail.textContent = "";
+
+        }
+
+      }
+    );
+
+
+    // =========================================
+    // LOGOUT
+    // =========================================
+
+    logoutBtn.addEventListener(
+      "click",
+      async () => {
+
+        logoutStatus.textContent = "";
+
+        logoutStatus.className =
+          "status";
+
+
+        try {
+
+          await signOut(auth);
+
+
+          /*
+           * Firebase session is now removed.
+           * The next Google login will show
+           * the account chooser because of
+           * prompt: "select_account".
+           */
+
+
+        } catch (error) {
+
+          console.error(
+            "Logout Error:",
+            error
+          );
+
+
+          logoutStatus.textContent =
+            getErrorMessage(error);
+
+          logoutStatus.classList.add(
+            "error"
+          );
+
+        }
+
+      }
+    );
+
+
+    // =========================================
+    // ERROR HANDLING
+    // =========================================
+
+    function getErrorMessage(error) {
+
+      const code =
+        error?.code || "";
+
+
+      switch (code) {
+
+        case "auth/popup-closed-by-user":
+          return "Google login was cancelled.";
+
+        case "auth/popup-blocked":
+          return "Google login popup was blocked.";
+
+        case "auth/cancelled-popup-request":
+          return "Another Google login request is already open.";
+
+        case "auth/network-request-failed":
+          return "Network error. Please check your internet connection.";
+
+        case "auth/unauthorized-domain":
+          return "This website domain is not authorized in Firebase.";
+
+        case "auth/operation-not-allowed":
+          return "Google Sign-In is not enabled in Firebase.";
+
+        default:
+          return (
+            error?.message ||
+            "Google login failed."
+          );
+
+      }
+
+    }
+
+  </script>
+
+</body>
+  </html>
